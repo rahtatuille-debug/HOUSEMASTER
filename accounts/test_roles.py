@@ -4,7 +4,7 @@ Department, Class Teacher, Nurse, Admissions Officer, Secretary and a
 read-only Governor. Each role sees and does what accounts.scoping allows,
 and nothing more; another school sees nothing.
 """
-from datetime import date
+from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -37,8 +37,11 @@ class RoleFixture(SchoolScopedAPITestCase):
         self.c3e = SchoolClass.objects.create(year_group=self.form3, name="3 East")
         self.maths = Subject.objects.create(school=self.school_a, name="Maths")
         self.english = Subject.objects.create(school=self.school_a, name="English")
-        self.term = Term.objects.create(school=self.school_a, name="T1", start_date=date(2026, 1, 5),
-                                        end_date=date(2026, 12, 18))
+        # The current term, relative to today: fixed dates drift into the calendar tests' window (they did on
+        # 2026-12-13, when "T1 ends" on the 18th began showing up).
+        today = school_localdate(self.school_a)
+        self.term = Term.objects.create(school=self.school_a, name="T1", start_date=today - timedelta(days=200),
+                                        end_date=today + timedelta(days=200))
         self.assign(self.user_a, self.c2e, self.maths)
         self.maths_3e = self.staff("maths3e@alpha.test")
         self.assign(self.maths_3e[0], self.c3e, self.maths)
