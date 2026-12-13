@@ -44,6 +44,7 @@ from fees import views as fees_views
 from fees.views import FeeItemViewSet
 from mpesa import views as mpesa_views
 from studentaccounts.views import StudentAccountViewSet, student_hand_in, student_me, student_password
+from accounts.membership_views import memberships as account_memberships, switch as account_switch
 from schoolcalendar.views import EventViewSet, calendar, calendar_feed, calendar_ical
 from discipline.views import DisciplineIncidentViewSet, MeritViewSet
 from support.views import suggestions as support_suggestions
@@ -124,6 +125,8 @@ urlpatterns = [
     path('api/token/', EmailTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', ThrottledTokenRefreshView.as_view(), name='token_refresh'),
     path('api/logout/', LogoutView.as_view(), name='logout'),
+    # Inside the refresh cookie's path (accounts/refresh_cookie.py).
+    path('api/token/logout/', LogoutView.as_view(), name='token_logout'),
     path('api/me/', me, name='me'),
     path('api/me/password/', change_password, name='me_change_password'),
     path('api/me/sign-out-others/', sign_out_other_devices, name='me_sign_out_others'),
@@ -161,6 +164,8 @@ urlpatterns = [
     path('api/guardian-invites/preview/<str:token>/', GuardianInvitePreviewView.as_view(), name='guardian_invite_preview'),
     path('api/guardian-invites/accept/', AcceptGuardianInviteView.as_view(), name='guardian_invite_accept'),
     path('api/guardian-me/', guardian_me, name='guardian_me'),
+    path('api/account/memberships/', account_memberships, name='account_memberships'),
+    path('api/account/switch/', account_switch, name='account_switch'),
     path('api/calendar/', calendar, name='calendar'),
     path('api/billing/', billing_view, name='billing'),
     path('api/absences/settings/', absence_settings, name='absence_settings'),

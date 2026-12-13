@@ -23,6 +23,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -58,8 +59,8 @@ class SchoolScopedAPITestCase(APITestCase):
         # Rate-limit counters live in the cache, which isn't reset between
         # tests, so start every test with empty counters.
         cache.clear()
-        self.school_a = School.objects.create(name="Alpha Academy", report_tone="formal")
-        self.school_b = School.objects.create(name="Beta College", report_tone="warm")
+        self.school_a = School.objects.create(setup_completed_at=timezone.now(), name="Alpha Academy", report_tone="formal")
+        self.school_b = School.objects.create(setup_completed_at=timezone.now(), name="Beta College", report_tone="warm")
 
         self.user_a = User.objects.create_user(
             username="teacher_a", email="teacher.a@alpha.test", password="pass1234"
@@ -103,8 +104,14 @@ class SchoolScopedAPITestCase(APITestCase):
     def authed_client(user):
         from rest_framework.test import APIClient
 
+        from .memberships import MEMBERSHIP_CLAIM, all_memberships, key_of
+
         client = APIClient()
         token = RefreshToken.for_user(user)
+        # As every real sign-in now does: the token names the school (membership) it acts for.
+        memberships = all_memberships(user)
+        if memberships:
+            token[MEMBERSHIP_CLAIM] = key_of(memberships[0])
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {token.access_token}")
         return client
 
@@ -786,7 +793,9 @@ class DashboardTests(SchoolScopedAPITestCase):
                          [("Year 7", 1, 0, 3), ("Year 8", 1, 1, 2), ("Year 9", 0, 0, 0)])
 
     def test_deactivated_parent_counts_as_no_parent(self):
-        User.objects.filter(email="p@x.test").update(is_active=False)
+        from guardians.models import Guardian
+
+        Guardian.objects.filter(user__email="p@x.test").update(is_active=False)
         self.assertEqual(self.admin_client_a.get("/api/dashboard/").data["students_without_parent"]["count"], 3)
 
     def test_teacher_cannot_see_dashboard(self):
